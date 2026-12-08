@@ -5,8 +5,8 @@ This is the launcher for Titanfall 2 that will inject the TTF2SDK.dll into the g
 
 ## Requirements
 
- - Visual Studio 2019
- - DotNet Framework 4.6
+ - Visual Studio 2019 or 2022
+ - .NET Framework 4.8 (built into Windows 10 1903+ and Windows 11)
 
 ## Building
 
@@ -19,4 +19,4 @@ The Titanfall 2 Icepick makes use of the following third-party libraries:
 
 | Package Name        | URL                                                                  |
 |---------------------|----------------------------------------------------------------------|
-| Newtonsoft.Json     | https://github.com/JamesNK/Newtonsoft.Json                           |
+| Newtonsoft.Json (13.0.3) | https://github.com/JamesNK/Newtonsoft.Json                           |

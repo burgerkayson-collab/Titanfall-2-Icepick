@@ -27,13 +27,12 @@
                     <MenuItem Header="_Quit" Click="Quit_Click" />
                 </MenuItem>
                 <MenuItem Header="_Settings">
-                    <MenuItem x:Name="btnDisableCrashReports" Header="Disable _Crash Reports" IsCheckable="True" IsChecked="{Binding CrashReportingDisabled}"/>
+                    <MenuItem x:Name="btnDisableCrashReports" Header="Disable _Crash Dump Notices" IsCheckable="True" IsChecked="{Binding CrashReportingDisabled}"/>
                     <MenuItem x:Name="btnEnableDeveloperMode" Header="Enable _Developer Mode" IsCheckable="True" IsChecked="{Binding DeveloperModeEnabled}"/>
                 </MenuItem>
                 <MenuItem Header="_Help">
                     <MenuItem Header="_About" Click="About_Click" />
-                    <MenuItem Header="_Titanfall Mods Website" Click="OpenTitanfallMods_Click" />
-                    <MenuItem Header="Titanfall Mods _Discord" Click="OpenTitanfallModsDiscord_Click" />
+                    <MenuItem Header="Icepick on _GitHub" Click="OpenProjectSite_Click" />
                     <Separator />
                     <MenuItem x:Name="EventLogButton" Header="View Event Log" Click="ViewEventLog_Click" />
                     <MenuItem Header="Cleanup Registry" Click="CleanupRegistry_Click" />

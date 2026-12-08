@@ -15,7 +15,6 @@ namespace Icepick
 	public partial class MainWindow : Window
 	{
 		private const string TitanfallExecutableFilter = "Titanfall 2 (Titanfall2.exe)|Titanfall2.exe";
-		private const string TitanfallDefaultInstallDir = @"C:\Program Files (x86)\Origin Games\Titanfall2\";
 		private const string SteamAppsDirectory = "steamapps";
 		private const string EADesktopDirectory = "EA Games";
 
@@ -34,7 +33,7 @@ namespace Icepick
 			btnEnableDeveloperMode.DataContext = settings;
 
 			CrashReporting.CrashReporter.StartWatching();
-			CrashReporting.CrashReporter.OnCrashDumpProcessed += CrashReporter_OnDumpProcessed;
+			CrashReporting.CrashReporter.OnCrashDumpSaved += CrashReporter_OnDumpSaved;
 
 			SDKInjector.OnLaunchingProcess += SDKInjector_OnLaunchingProcess;
 			SDKInjector.OnInjectingIntoProcess += SDKInjector_OnInjectingIntoProcess;
@@ -61,16 +60,10 @@ namespace Icepick
 			}
 		}
 
-		private void CrashReporter_OnDumpProcessed( bool success, string name )
+		private void CrashReporter_OnDumpSaved( string name, string path )
 		{
-			if (success)
-			{
-				AddEvent($"Crash report {name} submitted successfully", true);
-			}
-			else
-			{
-				AddEvent($"Failed to upload crash report {name}", true);
-			}
+			// Raised from a file watcher thread, so hop to the UI thread before touching the event log
+			Dispatcher.BeginInvoke( new Action( () => AddEvent( $"The game crashed. A crash dump was saved to {path}", true ) ) );
 		}
 
 		private void SDKInjector_OnLaunchingProcess( string message )
@@ -132,14 +125,9 @@ namespace Icepick
 			this.Dispatcher.Invoke(ReloadModsList);
 		}
 
-		private void OpenTitanfallMods_Click( object sender, RoutedEventArgs e)
+		private void OpenProjectSite_Click( object sender, RoutedEventArgs e)
 		{
 			Process.Start( Api.ApiRoutes.GetSite() );
-		}
-
-		private void OpenTitanfallModsDiscord_Click( object sender, RoutedEventArgs e )
-		{
-			Process.Start( Api.ApiRoutes.GetDiscord() );
 		}
 
 		private void ViewEventLog_Click( object sender, RoutedEventArgs e )
@@ -200,7 +188,7 @@ namespace Icepick
 
 		private void LaunchGame_Click( object sender, RoutedEventArgs e )
 		{
-			string gamePath = Api.IcepickRegistry.AttemptReadRespawnRegistryPath() ?? Api.IcepickRegistry.ReadGameInstallPath();
+			string gamePath = Api.GameLocator.FindGameExecutable();
 			if ( string.IsNullOrEmpty( gamePath ) )
 			{
 				ShowSelectGameLocation();
@@ -241,7 +229,7 @@ namespace Icepick
 			OpenFileDialog openFileDialog = new OpenFileDialog();
 			openFileDialog.CheckPathExists = true;
 			openFileDialog.Filter = TitanfallExecutableFilter;
-			openFileDialog.InitialDirectory = TitanfallDefaultInstallDir;
+			openFileDialog.InitialDirectory = Api.GameLocator.SuggestedBrowseFolder();
 			if ( openFileDialog.ShowDialog() == true )
 			{
 				if( !string.IsNullOrWhiteSpace( openFileDialog.FileName ) )
@@ -253,11 +241,11 @@ namespace Icepick
 
 		private void UpdateLauncherSelection()
 		{
-			// Default to Origin since that was the original release
+			// Default to a direct launch (Origin / EA app both start the game the same way)
 			selectedLauncher = Launcher.Origin;
 
 			// Use Steam launch if the install path contains steamapps
-			string gamePath = Api.IcepickRegistry.AttemptReadRespawnRegistryPath() ?? Api.IcepickRegistry.ReadGameInstallPath();
+			string gamePath = Api.GameLocator.FindGameExecutable();
 			if ( !string.IsNullOrEmpty( gamePath ) )
 			{
 				if ( gamePath.Contains( SteamAppsDirectory ) )

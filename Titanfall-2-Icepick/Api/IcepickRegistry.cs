@@ -1,4 +1,5 @@
 ﻿using Microsoft.Win32;
+using System;
 using System.IO;
 
 namespace Icepick.Api
@@ -9,9 +10,8 @@ namespace Icepick.Api
 		private const string GameLocationKey = "InstallPath";
 		private const string DisableCrashReportsKey = "DisableCrashReports";
 		private const string EnableDeveloperModeKey = "EnableDeveloperMode";
-		private const string MachineUUIDKey = "MachineUUID";
 
-		private const string RespawnRegistrySubKey = @"SOFTWARE\WOW6432Node\Respawn\Titanfall2";
+		private const string RespawnRegistrySubKey = @"SOFTWARE\Respawn\Titanfall2";
 		private const string RespawnInstallDirKey = "Install Dir";
 		private const string GameExecutable = "Titanfall2.exe";
 
@@ -87,30 +87,31 @@ namespace Icepick.Api
 			return ReadValue<int>(EnableDeveloperModeKey) == 1 ? true : false;
 		}
 
-		public static void WriteMachineUUID( string uuid )
-		{
-			WriteValue( MachineUUIDKey, uuid );
-		}
-
-		public static string ReadMachineUUID()
-		{
-			return ReadValue<string>( MachineUUIDKey );
-		}
-
 		public static string AttemptReadRespawnRegistryPath()
 		{
-			RegistryKey key = Registry.LocalMachine.OpenSubKey( RespawnRegistrySubKey );
-			if ( key != null )
+			// Look in both the 64-bit and 32-bit registry views, so this works whichever way the launcher is built
+			// and whichever way the game's installer wrote the key.
+			foreach ( RegistryView view in new[] { RegistryView.Registry64, RegistryView.Registry32 } )
 			{
-				string value = (string) key.GetValue( RespawnInstallDirKey );
-				key.Close();
-				if ( value != null )
-                {
-					string gamePath = Path.Combine( value, GameExecutable );
-					if ( File.Exists( gamePath ) )
+				try
+				{
+					using ( RegistryKey baseKey = RegistryKey.OpenBaseKey( RegistryHive.LocalMachine, view ) )
+					using ( RegistryKey key = baseKey.OpenSubKey( RespawnRegistrySubKey ) )
 					{
-						return gamePath;
+						string value = key?.GetValue( RespawnInstallDirKey ) as string;
+						if ( !string.IsNullOrEmpty( value ) )
+						{
+							string gamePath = Path.Combine( value, GameExecutable );
+							if ( File.Exists( gamePath ) )
+							{
+								return gamePath;
+							}
+						}
 					}
+				}
+				catch ( Exception )
+				{
+					// Key missing or not readable in this view - try the next one
 				}
 			}
 			return null;

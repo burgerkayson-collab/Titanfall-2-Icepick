@@ -4,17 +4,13 @@ namespace Icepick.Api
 {
     public static class ApiRoutes
     {
-		private const string TitanfallModsUrl = "https://titanfallmods.com";
-		private const string TitanfallModsDiscord = "https://discord.gg/Hw3A6ZKgy7";
+		// titanfallmods.com is permanently offline, so the project's GitHub organisation is the home page now.
+		// (The old Discord invite, https://discord.gg/Hw3A6ZKgy7, could not be verified and was removed from the menu.)
+		private const string ProjectUrl = "https://github.com/Titanfall-Mods";
 
 		public static string GetSite()
 		{
-			return TitanfallModsUrl;
-		}
-
-		public static string GetDiscord()
-		{
-			return TitanfallModsDiscord;
+			return ProjectUrl;
 		}
 	}
 }

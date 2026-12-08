@@ -240,7 +240,11 @@ namespace Syringe
                 //if(hLibModule == IntPtr.Zero)
                 //    throw new Exception("Code executed properly, but unable to get an appropriate module handle, possible Win32Exception", new Win32Exception(Marshal.GetLastWin32Error()));
 
-                // iterate modules in target process to find our newly injected module
+                // iterate modules in target process to find our newly injected module.
+                // Process.Modules is cached by .NET the first time it is read, and callers commonly read it before
+                // injecting (e.g. to wait for a game DLL), so without a Refresh() this sees the list from *before*
+                // the library was loaded and wrongly reports that the injected module is missing.
+                _process.Refresh();
                 ProcessModule modFound = null;
                 foreach(ProcessModule mod in _process.Modules)
                 {
@@ -251,7 +255,13 @@ namespace Syringe
                     }
                 }
                 if(modFound == null)
+                {
+                    // The thread's exit code is LoadLibrary's return value (truncated to 32 bits): zero means the load failed
+                    if((hLibModule.ToInt64() & 0xFFFFFFFFL) == 0)
+                        throw new Exception("The game process could not load " + libName + " (LoadLibrary failed inside the game). " +
+                            "The DLL may be missing a dependency, built for the wrong architecture, or blocked.");
                     throw new Exception("Injected module could not be found within the target process!");
+                }
 
                 injectedModules.Add(libName, new InjectedModule(modFound));
             }

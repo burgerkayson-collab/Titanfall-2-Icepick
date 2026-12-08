@@ -247,6 +247,11 @@ namespace Icepick.Mods
 		public static void WatchModsFolder()
 		{
 			var modsFullDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ModsDirectory);
+
+			// FileSystemWatcher throws if the folder is missing, which would crash the launcher on a fresh install
+			Directory.CreateDirectory(modsFullDirectory);
+			Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, SavesDirectory));
+
 			var watcher = new FileSystemWatcher(modsFullDirectory);
 			watcher.NotifyFilter = NotifyFilters.Attributes
 								 | NotifyFilters.CreationTime
